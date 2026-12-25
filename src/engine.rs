@@ -40,6 +40,11 @@ impl Default for Settings {
 }
 
 pub fn data_dir() -> PathBuf {
+    // Keep user files outside the signed macOS app bundle.
+    #[cfg(target_os = "macos")]
+    if let Some(home) = std::env::home_dir() {
+        return home.join("Library/Application Support/VRCSTT");
+    }
     std::env::current_exe()
         .unwrap()
         .parent()

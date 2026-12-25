@@ -1,0 +1,81 @@
+name: Release executables
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Linux audio and graphics dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libfontconfig1-dev libwayland-dev \
+            libx11-dev libxcb1-dev libxkbcommon-x11-dev
+
+      - run: cargo build --release --locked
+      - run: cargo test --release --locked
+
+      - name: Package Windows executable
+        if: runner.os == 'Windows'
+        run: |
+          New-Item -ItemType Directory dist
+          Copy-Item target/release/vrcstt.exe dist/vrcstt-windows-x64.exe
+
+      - name: Package Linux executable
+        if: runner.os == 'Linux'
+        run: |
+          mkdir dist
+          tar -czf dist/vrcstt-linux-x64.tar.gz -C target/release vrcstt
+
+      - name: Package macOS application
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p dist VRCSTT.app/Contents/MacOS
+          cp target/release/vrcstt VRCSTT.app/Contents/MacOS/
+          cp packaging/Info.plist VRCSTT.app/Contents/
+          plutil -insert CFBundleVersion -string "$GITHUB_RUN_NUMBER" VRCSTT.app/Contents/Info.plist
+          codesign --force --sign - VRCSTT.app
+          codesign --verify --strict VRCSTT.app
+          ditto -c -k --keepParent VRCSTT.app dist/vrcstt-macos-arm64.zip
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vrcstt-${{ runner.os }}
+          path: dist/*
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: vrcstt-*
+          merge-multiple: true
+          path: dist
+
+      - name: Attach executables to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload --clobber -- "$TAG" dist/*
