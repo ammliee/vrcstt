@@ -46,7 +46,7 @@ fn main() {
                 ..Default::default()
             };
             gpui_kit::open_window(options, cx, |window, cx| {
-                window.set_window_title("VRChat captions");
+                window.set_window_title("VRCSTT");
                 cx.new(|cx| Captions::new(window, cx))
             })
             .detach_and_log_err(cx);

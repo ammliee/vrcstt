@@ -1,22 +1,29 @@
 # VRCSTT
 
-Run **vrcstt.exe** from a writable folder. It starts with the microphone off. English, Russian and Ukrainian share a built-in speech model. These languages and voice detection work offline on first launch. Settings and any additional models live in `vrcstt-data` next to the executable.
+VRCSTT turns microphone audio into live captions in VRChat's chatbox over OSC. Speech recognition runs locally with [tinyasr](https://github.com/dkaraush/tinyasr). English, Russian and Ukrainian work offline from the first launch.
 
-1. In VRChat, open the Action Menu and enable **OSC**. Leave the target at `127.0.0.1:9000` unless you changed VRChat's input port or use another machine. A remote target receives your captions in plain text over UDP.
-2. Click the gear to select the microphone and spoken language. Stop captions before changing the microphone, language or OSC target. Other speech models download from [tinyasr](https://github.com/dkaraush/tinyasr/tree/main/models) on first use. To refresh a downloaded model, close the app and remove its file from `vrcstt-data/models`. Recognition runs locally.
-3. Click **Start captions** or press **F8**. The rising cue means the mic is open. A falling cue means transcription stopped or failed to start. To change the shortcut, type a combination such as `Ctrl+Shift+M` and click **Apply**. This toggle controls VRCSTT independently of VRChat's voice mute.
-4. Leave **Activation** on **Auto** for Silero voice detection. For an additional volume gate, click **Manual** and drag the slider to a level above the idle mic reading and below your speaking level. The white mark on the meter shows the threshold. The gate stays open for 400 ms after volume drops.
+## Quick start
 
-Live words can change as tinyasr hears more context. The app sends the latest caption at most once per second, retaining the newest words within [VRChat's chatbox limit](https://docs.vrchat.com/docs/osc-as-input-controller#chatbox). A four-second pause starts a fresh caption.
+1. Enable **OSC** in VRChat's Action Menu.
+2. Run `vrcstt.exe` from a writable folder. The mic starts off. Click the gear to change the default microphone or spoken language.
+3. Press **F8** or click **Start captions**. A rising tone means the mic is open. Press **F8** again to stop. A falling tone means captions stopped or failed to start.
 
-The app saves settings on normal exit. It does not save recordings or transcripts. For connection checks, use [VRChat OSC Debug](https://docs.vrchat.com/docs/osc-debugging). UDP does not confirm delivery.
+**Muting yourself in VRChat does not stop captions.** Use VRCSTT's shortcut or **Stop captions** to stop transcribing.
 
-## Build
+## Settings
 
-The project pins Rust 1.100.0 through rustup. The Windows build uses MSVC and the Windows SDK, including `fxc.exe` for GPUI's shaders. Run `cargo build --release --locked` and `cargo test --release --locked`. The output is in `target/release`. Use release mode for real-time inference.
+Click the gear to open settings. Stop captions before changing the microphone, language or OSC target.
 
-A clean build downloads the English speech model and Silero VAD from tinyasr’s `main` branch over HTTPS and embeds both compressed files. Incremental builds reuse them. Model downloads have no pinned checksum.
+- **Activation** defaults to **Auto**, which uses Silero voice detection. If background noise triggers captions, choose **Manual** and drag the threshold above the idle mic level but below your speaking level. The white mark on the meter shows the threshold.
+- **Shortcut** works while another app has focus. Enter a combination like `Ctrl+Shift+M` and click **Apply**.
+- **OSC target** defaults to `127.0.0.1:9000` for VRChat on the same PC. Remote targets receive unencrypted captions over UDP. If the preview works but the chatbox stays empty, check the target and [VRChat's OSC Debug panel](https://docs.vrchat.com/docs/osc-debugging).
 
-The interface uses [GPUI Kit](https://gpui-kit.com) with GPUI's Direct3D 11 renderer on Windows. The microphone and language menus support search. Only Windows x64 was built here. Other targets may require platform development packages and global shortcuts depend on the desktop session.
+## Live captions
 
-Tinyasr and its speech models are GPL-3.0-or-later. See [the license](TINYASR-LICENSE.txt) and [upstream attribution](https://github.com/dkaraush/tinyasr#license), including Silero VAD. Keep the license and corresponding source requirements in mind if redistributing.
+VRCSTT sends the latest text at most once per second. Words can change as tinyasr hears more of the sentence. When a caption reaches the [chatbox limit](https://docs.vrchat.com/docs/osc-as-input-controller#chatbox), older words scroll out to make room. After a pause of at least four seconds, the next words start a fresh caption.
+
+## Models and local data
+
+The executable includes Silero voice detection and a shared speech model for English, Russian and Ukrainian. Other models download from [tinyasr's main branch](https://github.com/dkaraush/tinyasr/tree/main/models) on first use. To refresh a downloaded model, close VRCSTT and remove its file from `vrcstt-data/models`.
+
+VRCSTT saves settings on exit. To keep your settings and downloaded models when moving the app, copy the `vrcstt-data` folder alongside `vrcstt.exe`. VRCSTT saves no recordings or transcripts.
