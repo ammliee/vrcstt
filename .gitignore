@@ -1,0 +1,4 @@
+/target
+*.exe
+/vrcstt-native.exe
+/vrcstt-data
